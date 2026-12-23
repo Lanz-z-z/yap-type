@@ -1,0 +1,17 @@
+{
+  "name": "大声嘀嘀咕咕 · YapType",
+  "short_name": "YapType",
+  "description": "局域网语音输入工具：手机语音说话，文字瞬间上屏到电脑光标处。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F6",
+  "theme_color": "#C3F45C",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

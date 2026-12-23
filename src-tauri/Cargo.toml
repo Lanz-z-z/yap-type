@@ -1,0 +1,33 @@
+[package]
+name = "yap-type"
+version = "0.1.0"
+description = "大声嘀嘀咕咕 (YapType) - LAN voice typing bridge from phone to desktop"
+authors = ["YapType Contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "yap_type_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+axum = { version = "0.8", features = ["ws"] }
+futures-util = "0.3"
+rust-embed = "8"
+mime_guess = "2"
+arboard = "3"
+local-ip-address = "0.6"
+rand = "0.8"
+chrono = "0.4"
+hostname = "0.4"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_UI_Input_KeyboardAndMouse"] }
