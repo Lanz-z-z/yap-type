@@ -209,11 +209,18 @@ impl AppState {
     }
 
     pub fn decrement_clients(&self) {
-        let _ = self
-            .connected_clients
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
-                Some(v.saturating_sub(1))
-            });
+        let mut current = self.connected_clients.load(Ordering::SeqCst);
+        while current > 0 {
+            match self.connected_clients.compare_exchange_weak(
+                current,
+                current - 1,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => break,
+                Err(actual) => current = actual,
+            }
+        }
         self.emit_change();
     }
 

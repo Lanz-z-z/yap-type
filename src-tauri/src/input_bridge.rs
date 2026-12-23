@@ -693,7 +693,7 @@ mod windows {
             }
 
             let mut buf = [0u16; 2];
-            for &unit in ch.encode_utf16(&mut buf) {
+            for &unit in ch.encode_utf16(&mut buf).iter() {
                 batch.push(make_unicode(unit, false));
                 batch.push(make_unicode(unit, true));
             }
