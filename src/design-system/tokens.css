@@ -1,0 +1,50 @@
+/* YapType (大声嘀嘀咕咕) — 青柠绿语音 UI Design Tokens */
+
+:root {
+  /* 色彩（来自 UI 规范.md） */
+  --yt-brand: #c3f45c;
+  --yt-brand-pressed: #a3db32;
+  --yt-brand-soft: #effad7;
+  --yt-text-primary: #17181c;
+  --yt-text-secondary: #737373;
+  --yt-bg-disabled: #e5e7eb;
+  --yt-bg-surface: #ffffff;
+  --yt-bg-page: #f7f8f6;
+
+  /* 语义补充色（与套件 SVG 状态点保持一致） */
+  --yt-success-dot: #008519;
+  --yt-muted-dot: #909090;
+  --yt-switch-off: #c5c6ca;
+  --yt-danger: #dc2626;
+  --yt-danger-soft: #fee2e2;
+  --yt-border-subtle: rgba(23, 24, 28, 0.06);
+
+  /* 组件尺寸 */
+  --yt-h-btn-primary: 52px;
+  --yt-h-btn-secondary: 44px;
+  --yt-h-btn-sm: 36px;
+  --yt-size-icon-btn: 48px;
+  --yt-size-icon-btn-sm: 38px;
+  --yt-h-input: 52px;
+  --yt-h-badge: 32px;
+
+  /* 圆角 */
+  --yt-radius-pill: 999px;
+  --yt-radius-input: 26px;
+  --yt-radius-card: 32px;
+  --yt-radius-modal: 40px;
+
+  /* 阴影（常规 / 悬浮 / 弹窗） */
+  --yt-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --yt-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --yt-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.12);
+
+  /* 字体与动效 */
+  --yt-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, sans-serif;
+  --yt-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --yt-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --yt-duration-fast: 140ms;
+  --yt-duration-base: 220ms;
+}
