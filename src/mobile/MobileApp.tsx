@@ -98,6 +98,13 @@ function loadInitialToken(): string {
   const fromQuery = params.get("token")?.trim();
   if (fromQuery) {
     localStorage.setItem(STORAGE_TOKEN_KEY, fromQuery);
+    params.delete("token");
+    const nextQuery = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`
+    );
     return fromQuery;
   }
   return localStorage.getItem(STORAGE_TOKEN_KEY) ?? "";
@@ -277,6 +284,7 @@ export const MobileApp: React.FC = () => {
             setHistory(msg.history ?? []);
           } else if (msg.type === "ack") {
             if (msg.ok) {
+              setAccessibilityOk(true);
               if (msg.historyItem) {
                 setHistory((prev) =>
                   [
@@ -322,7 +330,7 @@ export const MobileApp: React.FC = () => {
         if (!didOpen) {
           fetch(`/api/auth-check?token=${encodeURIComponent(activeToken)}`)
             .then((res) => {
-              if (wsRef.current !== ws) return;
+              if (wsRef.current !== ws || manuallyDisconnected.current) return;
               if (res.status === 401) {
                 revokedRef.current = true;
                 setStatus("error");
@@ -335,7 +343,7 @@ export const MobileApp: React.FC = () => {
               }, 2000);
             })
             .catch(() => {
-              if (wsRef.current !== ws) return;
+              if (wsRef.current !== ws || manuallyDisconnected.current) return;
               setStatus("disconnected");
               reconnectTimer.current = window.setTimeout(() => {
                 connect(activeToken);
@@ -376,6 +384,7 @@ export const MobileApp: React.FC = () => {
       if (wsRef.current) {
         wsRef.current.onclose = null;
         wsRef.current.close();
+        wsRef.current = null;
       }
     };
   }, [connect, token, clearAutoSendTimers]);
@@ -534,7 +543,11 @@ export const MobileApp: React.FC = () => {
   const handleManualDisconnect = () => {
     manuallyDisconnected.current = true;
     clearTimers();
-    wsRef.current?.close();
+    if (wsRef.current) {
+      wsRef.current.onclose = null;
+      wsRef.current.close();
+      wsRef.current = null;
+    }
     setStatus("disconnected");
     showToast("已断开连接");
   };
@@ -1024,9 +1037,12 @@ export const MobileApp: React.FC = () => {
             onClick={() => {
               const cleaned = tokenDraft.trim();
               localStorage.setItem(STORAGE_TOKEN_KEY, cleaned);
-              setToken(cleaned);
               setPairModalOpen(false);
-              connect(cleaned);
+              if (cleaned === token) {
+                connect(cleaned);
+              } else {
+                setToken(cleaned);
+              }
             }}
           >
             立即连接

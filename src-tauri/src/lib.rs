@@ -5,13 +5,15 @@ mod state;
 
 use state::{AppSettings, AppState, DesktopSnapshot};
 use std::sync::Arc;
+#[cfg(target_os = "macos")]
+use tauri::image::Image;
 use tauri::{
-    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager, PhysicalPosition, State,
 };
 
+#[cfg(target_os = "macos")]
 const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/tray-template.png");
 
 #[tauri::command]
@@ -110,6 +112,10 @@ fn position_window_near_tray(window: &tauri::WebviewWindow, tray_rect: Option<ta
             let max_x = (m_pos.x + m_size.width as i32 - win_w - margin).max(min_x);
             let min_y = m_pos.y + margin;
             let max_y = (m_pos.y + m_size.height as i32 - win_h - margin).max(min_y);
+            // 若托盘位于屏幕底部（如 Windows 底部任务栏），改为向上弹出避免遮挡任务栏
+            if target_y > max_y {
+                target_y = rect_y - win_h - 6;
+            }
             target_x = target_x.clamp(min_x, max_x);
             target_y = target_y.clamp(min_y, max_y);
         }
@@ -179,9 +185,6 @@ pub fn run() {
             let tray_menu =
                 Menu::with_items(app, &[&open_item, &copy_item, &rotate_item, &quit_item])?;
 
-            let tray_image = Image::from_bytes(TRAY_ICON_BYTES)
-                .unwrap_or_else(|_| app.default_window_icon().unwrap().clone());
-
             let state_for_menu = Arc::clone(&app_state_for_setup);
             let mut tray_builder = TrayIconBuilder::with_id("yaptype-tray")
                 .tooltip("大声嘀嘀咕咕 · YapType")
@@ -218,11 +221,15 @@ pub fn run() {
 
             #[cfg(target_os = "macos")]
             {
+                let tray_image = Image::from_bytes(TRAY_ICON_BYTES)
+                    .unwrap_or_else(|_| app.default_window_icon().unwrap().clone());
                 tray_builder = tray_builder.icon_templated(tray_image);
             }
             #[cfg(not(target_os = "macos"))]
             {
-                tray_builder = tray_builder.icon(tray_image);
+                if let Some(icon) = app.default_window_icon().cloned() {
+                    tray_builder = tray_builder.icon(icon);
+                }
             }
 
             tray_builder.build(app)?;

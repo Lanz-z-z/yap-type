@@ -31,6 +31,10 @@ fn is_virtual_interface(name: &str) -> bool {
         || lower.contains("mihomo")
         || lower.contains("meta")
         || lower.contains("virtual")
+        || lower.contains("vethernet")
+        || lower.contains("wsl")
+        || lower.contains("hyper-v")
+        || lower.contains("vmware")
 }
 
 fn score_interface(name: &str, ip: std::net::Ipv4Addr) -> Option<(bool, i32)> {
@@ -64,7 +68,7 @@ fn score_interface(name: &str, ip: std::net::Ipv4Addr) -> Option<(bool, i32)> {
 
     if lower == "en0" || lower.contains("wi-fi") || lower.contains("wifi") || lower.contains("wlan") {
         score += 50;
-    } else if lower.starts_with("en") || lower.contains("eth") {
+    } else if lower.starts_with("en") || lower.contains("eth") || name.contains("以太网") {
         score += 25;
     }
 

@@ -39,16 +39,24 @@ export const DesktopApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    let disposed = false;
     let unlisten: (() => void) | undefined;
     const refresh = () => {
-      desktopApi.getSnapshot().then(setSnapshot);
+      desktopApi.getSnapshot().then((next) => {
+        if (!disposed) setSnapshot(next);
+      });
     };
     refresh();
     desktopApi.subscribeState(setSnapshot).then((fn) => {
-      unlisten = fn;
+      if (disposed) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     });
     window.addEventListener("focus", refresh);
     return () => {
+      disposed = true;
       unlisten?.();
       window.removeEventListener("focus", refresh);
       if (toastTimer.current) window.clearTimeout(toastTimer.current);

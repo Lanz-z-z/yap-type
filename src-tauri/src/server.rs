@@ -132,12 +132,16 @@ async fn auth_check_handler(
     }
 }
 
+const MAX_WS_MESSAGE_BYTES: usize = 256 * 1024;
+const MAX_INPUT_TEXT_BYTES: usize = 64 * 1024;
+
 async fn ws_handler(
     ws: WebSocketUpgrade,
     Query(query): Query<WsQuery>,
     State(state): State<Arc<AppState>>,
 ) -> Response {
     let candidate = query.token.unwrap_or_default();
+    let revoke_rx = state.revoke_tx.subscribe();
     if !state.verify_token(&candidate) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -150,12 +154,16 @@ async fn ws_handler(
             .into_response();
     }
 
-    ws.on_upgrade(move |socket| handle_socket(socket, state))
+    ws.max_message_size(MAX_WS_MESSAGE_BYTES)
+        .on_upgrade(move |socket| handle_socket(socket, state, revoke_rx))
 }
 
-async fn handle_socket(socket: WebSocket, state: Arc<AppState>) {
+async fn handle_socket(
+    socket: WebSocket,
+    state: Arc<AppState>,
+    mut revoke_rx: tokio::sync::broadcast::Receiver<u64>,
+) {
     state.increment_clients();
-    let mut revoke_rx = state.revoke_tx.subscribe();
     let (mut sender, mut receiver) = socket.split();
 
     let welcome = ServerMessage::Welcome {
@@ -230,6 +238,15 @@ async fn process_client_message(raw: &str, state: &Arc<AppState>) -> Option<Serv
                     ok: false,
                     code: Some("EMPTY_TEXT".into()),
                     message: Some("输入内容为空".into()),
+                    history_item: None,
+                });
+            }
+            if text.len() > MAX_INPUT_TEXT_BYTES {
+                return Some(ServerMessage::Ack {
+                    id,
+                    ok: false,
+                    code: Some("TEXT_TOO_LONG".into()),
+                    message: Some("单次内容过长，请分段发送".into()),
                     history_item: None,
                 });
             }
@@ -351,6 +368,15 @@ async fn process_client_message(raw: &str, state: &Arc<AppState>) -> Option<Serv
                 .map(str::trim)
                 .filter(|t| !t.is_empty())
                 .map(ToOwned::to_owned);
+            if trimmed.as_ref().is_some_and(|t| t.len() > MAX_INPUT_TEXT_BYTES) {
+                return Some(ServerMessage::Ack {
+                    id,
+                    ok: false,
+                    code: Some("TEXT_TOO_LONG".into()),
+                    message: Some("单次内容过长，请分段发送".into()),
+                    history_item: None,
+                });
+            }
             match input_bridge::send_special_action(
                 trimmed.clone(),
                 action,
