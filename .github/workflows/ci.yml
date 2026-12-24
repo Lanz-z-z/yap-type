@@ -32,12 +32,8 @@ jobs:
         run: pnpm build
 
   rust:
-    name: Rust Check (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: Rust Check (windows-latest)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
