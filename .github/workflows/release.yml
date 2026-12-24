@@ -10,17 +10,34 @@ permissions:
   contents: write
 
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure single draft release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(jq -r '.version' src-tauri/tauri.conf.json)"
+          TAG="v${VERSION}"
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release create "${TAG}" \
+              --draft \
+              --target "${GITHUB_SHA}" \
+              --title "YapType ${TAG}" \
+              --notes "大声嘀嘀咕咕 (YapType) 跨平台安装包。详见 README 使用与权限说明。"
+          fi
+
   publish-tauri:
+    needs: create-release
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-latest
-            args: "--target aarch64-apple-darwin"
-          - platform: macos-latest
-            args: "--target x86_64-apple-darwin"
           - platform: windows-latest
-            args: ""
 
     runs-on: ${{ matrix.platform }}
 
@@ -52,7 +69,8 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build and publish release
+      - name: Build and upload macOS Apple Silicon
+        if: matrix.platform == 'macos-latest'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -62,4 +80,29 @@ jobs:
           releaseBody: "大声嘀嘀咕咕 (YapType) 跨平台安装包。详见 README 使用与权限说明。"
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
+          args: "--target aarch64-apple-darwin"
+
+      - name: Build and upload macOS Intel
+        if: matrix.platform == 'macos-latest'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "YapType v__VERSION__"
+          releaseBody: "大声嘀嘀咕咕 (YapType) 跨平台安装包。详见 README 使用与权限说明。"
+          releaseDraft: true
+          prerelease: false
+          args: "--target x86_64-apple-darwin"
+
+      - name: Build and upload Windows
+        if: matrix.platform == 'windows-latest'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "YapType v__VERSION__"
+          releaseBody: "大声嘀嘀咕咕 (YapType) 跨平台安装包。详见 README 使用与权限说明。"
+          releaseDraft: true
+          prerelease: false

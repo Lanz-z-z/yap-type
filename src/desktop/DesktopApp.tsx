@@ -63,6 +63,21 @@ export const DesktopApp: React.FC = () => {
     };
   }, []);
 
+  const accessibilityGranted = snapshot?.accessibilityGranted ?? true;
+  useEffect(() => {
+    if (accessibilityGranted) return;
+    let disposed = false;
+    const timer = window.setInterval(() => {
+      desktopApi.getSnapshot().then((next) => {
+        if (!disposed) setSnapshot(next);
+      });
+    }, 1500);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, [accessibilityGranted]);
+
   useEffect(() => {
     if (!snapshot?.pairUrl) return;
     QRCode.toString(snapshot.pairUrl, {
@@ -158,11 +173,8 @@ export const DesktopApp: React.FC = () => {
           <Button
             variant="dark"
             size="sm"
-            onClick={async () => {
-              await desktopApi.openAccessibilitySettings();
-              window.setTimeout(async () => {
-                setSnapshot(await desktopApi.getSnapshot());
-              }, 1200);
+            onClick={() => {
+              void desktopApi.openAccessibilitySettings();
             }}
           >
             去授权
