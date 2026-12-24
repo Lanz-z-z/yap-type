@@ -1,9 +1,13 @@
 use arboard::Clipboard;
 use serde::{Deserialize, Serialize};
+#[cfg(target_os = "macos")]
+use std::sync::atomic::AtomicBool;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 static PASTE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+#[cfg(target_os = "macos")]
+static ACCESSIBILITY_PROMPTED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -81,8 +85,15 @@ pub fn is_accessibility_granted() -> bool {
 pub fn open_accessibility_settings() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        // 先触发系统原生授权提示，让 macOS 自动将当前应用写入「辅助功能」列表
-        let _ = macos::prompt_accessibility_trust();
+        if macos::is_accessibility_trusted() {
+            return Ok(());
+        }
+        // 首次点击仅触发系统原生弹窗（自动注册应用并自带「打开系统设置」按钮），避免同时弹出两个窗口；
+        // 若用户之前拒绝/关闭后再次点击，系统可能抑制重复弹窗，改直接跳转「辅助功能」设置页兜底。
+        if !ACCESSIBILITY_PROMPTED.swap(true, Ordering::SeqCst) {
+            let _ = macos::prompt_accessibility_trust();
+            return Ok(());
+        }
         std::process::Command::new("open")
             .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
             .spawn()
